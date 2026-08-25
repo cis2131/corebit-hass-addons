@@ -6,7 +6,7 @@
 # published CoreBit image with a bundled PostgreSQL layered on top (see Dockerfile),
 # so it always tracks a specific released CoreBit version.
 name: CoreBit
-version: "1.0.3"
+version: "1.0.4"
 slug: corebit
 description: Network topology mapping & monitoring (MikroTik / SNMP / Prometheus / Proxmox / iLO / VMware) — self-contained, bundled database.
 url: https://corebit.network
@@ -14,7 +14,6 @@ url: https://corebit.network
 # Raspberry Pi 32-bit (armv7/armhf) is intentionally NOT targeted.
 arch:
   - amd64
-  - aarch64
 # Prebuilt images are pulled from ghcr (built by hass-addon/build-and-publish.sh),
 # so the Supervisor never builds on-device. {arch} is substituted by the Supervisor.
 image: ghcr.io/cis2131/corebit-haos-{arch}

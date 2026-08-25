@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.4
+- Preview beta wrapping CoreBit b833: includes the UniFi controller connectivity test
+  (foundation for deeper UniFi support) plus the recent fixes (Attention routing, disk
+  gauges, DNSSEC probe, dynamic VM-host connections). amd64-only beta.
+
 ## 1.0.3
 - Switch from host networking to bridged networking with a remappable port, fixing an
   "address already in use (0.0.0.0:3000)" crash when the host already uses port 3000.
