@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.2
+- Fix bundled PostgreSQL bootstrap failing with "password authentication failed for
+  user corebit / role does not exist": the role/database are now created as the
+  postgres superuser over the local trust socket, and the app's DB credentials are
+  only exported after bootstrap. Recovers automatically on an already-initialised
+  cluster from a failed 1.0.1 boot.
+
 ## 1.0.1
 - Fix bundled PostgreSQL failing to start on boot ("could not create lock file
   /run/postgresql/..."): the socket directory on tmpfs is now created and owned by

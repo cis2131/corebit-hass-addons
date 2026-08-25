@@ -22,13 +22,15 @@ if [ ! -s "$SECRETS/session_secret" ]; then gen_secret x 48 > "$SECRETS/session_
 PG_PASSWORD="$(cat "$SECRETS/pg_password")"
 export SESSION_SECRET="$(cat "$SECRETS/session_secret")"
 
-# --- Database connection (bundled, localhost) -------------------------------
-export PGHOST=127.0.0.1
-export PGPORT=5432
-export PGUSER=corebit
-export PGDATABASE=corebit
-export PGPASSWORD="$PG_PASSWORD"
-export DATABASE_URL="postgresql://corebit:${PG_PASSWORD}@127.0.0.1:5432/corebit"
+# NOTE: the app's DB connection env (PGHOST/PGUSER/PGPASSWORD/DATABASE_URL) is exported
+# LATER, AFTER the role/database are bootstrapped — otherwise the admin psql calls below
+# would inherit PGUSER=corebit/PGHOST=127.0.0.1 and try to authenticate as a role that
+# doesn't exist yet over TCP (md5), instead of as the postgres superuser over the socket.
+
+# Run an admin SQL statement as the postgres superuser over the local trust socket.
+psql_admin() {
+  su postgres -c "psql -h /run/postgresql -U postgres -d postgres -v ON_ERROR_STOP=1 -tAc \"$1\""
+}
 
 # --- Initialise the cluster on first boot -----------------------------------
 if [ ! -s "$PGDATA/PG_VERSION" ]; then
@@ -48,18 +50,26 @@ chown postgres:postgres /run/postgresql
 log "Starting PostgreSQL"
 su postgres -c "pg_ctl -D '$PGDATA' -o '-c listen_addresses=127.0.0.1 -p 5432 -c unix_socket_directories=/run/postgresql' -w -t 60 start"
 
-# --- Ensure role + database exist -------------------------------------------
-if ! su postgres -c "psql -tAc \"SELECT 1 FROM pg_roles WHERE rolname='corebit'\"" | grep -q 1; then
+# --- Ensure role + database exist (as postgres superuser via the trust socket) ---
+if ! psql_admin "SELECT 1 FROM pg_roles WHERE rolname='corebit'" | grep -q 1; then
   log "Creating role 'corebit'"
-  su postgres -c "psql -c \"CREATE ROLE corebit LOGIN SUPERUSER PASSWORD '${PG_PASSWORD}';\""
+  psql_admin "CREATE ROLE corebit LOGIN SUPERUSER PASSWORD '${PG_PASSWORD}'"
 else
   # Keep the password in sync with the persisted secret (idempotent).
-  su postgres -c "psql -c \"ALTER ROLE corebit WITH PASSWORD '${PG_PASSWORD}';\"" >/dev/null 2>&1 || true
+  psql_admin "ALTER ROLE corebit WITH PASSWORD '${PG_PASSWORD}'" >/dev/null 2>&1 || true
 fi
-if ! su postgres -c "psql -tAc \"SELECT 1 FROM pg_database WHERE datname='corebit'\"" | grep -q 1; then
+if ! psql_admin "SELECT 1 FROM pg_database WHERE datname='corebit'" | grep -q 1; then
   log "Creating database 'corebit'"
-  su postgres -c "psql -c \"CREATE DATABASE corebit OWNER corebit;\""
+  psql_admin "CREATE DATABASE corebit OWNER corebit"
 fi
+
+# --- Now export the app's DB connection env (role + db now exist) ------------
+export PGHOST=127.0.0.1
+export PGPORT=5432
+export PGUSER=corebit
+export PGDATABASE=corebit
+export PGPASSWORD="$PG_PASSWORD"
+export DATABASE_URL="postgresql://corebit:${PG_PASSWORD}@127.0.0.1:5432/corebit"
 
 # --- Stop Postgres cleanly when the container stops -------------------------
 term() {
