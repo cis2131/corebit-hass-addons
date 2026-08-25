@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.3
+- Switch from host networking to bridged networking with a remappable port, fixing an
+  "address already in use (0.0.0.0:3000)" crash when the host already uses port 3000.
+  You can now change the host port in the add-on's Network section. ICMP/SNMP/API
+  polling still works (NET_RAW/NET_ADMIN retained).
+
 ## 1.0.2
 - Fix bundled PostgreSQL bootstrap failing with "password authentication failed for
   user corebit / role does not exist": the role/database are now created as the

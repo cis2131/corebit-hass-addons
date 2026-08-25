@@ -19,9 +19,14 @@ there is nothing else to install.
 
 ## What it needs
 
-- **Host network + raw network access** — CoreBit probes your LAN (ICMP ping, SNMP,
-  MikroTik/Proxmox/iLO APIs), which requires running on the host network with raw-socket
-  capability. The add-on requests this automatically.
+- **Raw network access** — CoreBit probes your LAN (ICMP ping, SNMP,
+  MikroTik/Proxmox/iLO APIs), which needs raw-socket capability (`NET_RAW`/`NET_ADMIN`).
+  The add-on requests this automatically. Outbound probes reach your LAN via the host.
+- **Port** — the web UI is on **3000** by default. If that port is taken on your host,
+  change it in the add-on's **Network** section (Configuration → Network), then restart.
+  *(Note: because it runs on the container network, wide subnet **scanning** and L2/ARP
+  neighbour discovery may be more limited than a bare-metal CoreBit install; polling of
+  known devices by IP works normally.)*
 - **Storage** — all state lives under the add-on's `/data` volume: the bundled PostgreSQL
   database, generated secrets, and backups. This is persisted across restarts and is
   **included in Home Assistant snapshots**, so an HA backup captures your CoreBit data too.

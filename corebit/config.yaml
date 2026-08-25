@@ -6,7 +6,7 @@
 # published CoreBit image with a bundled PostgreSQL layered on top (see Dockerfile),
 # so it always tracks a specific released CoreBit version.
 name: CoreBit
-version: "1.0.2"
+version: "1.0.3"
 slug: corebit
 description: Network topology mapping & monitoring (MikroTik / SNMP / Prometheus / Proxmox / iLO / VMware) — self-contained, bundled database.
 url: https://corebit.network
@@ -21,18 +21,19 @@ image: ghcr.io/cis2131/corebit-haos-{arch}
 startup: application
 boot: auto
 init: false
-# Probing needs to reach the LAN and raise ICMP/SNMP: run on the host network with
-# the raw/admin net capabilities. This is standard for network-scanner add-ons.
-host_network: true
+# Bridged networking with a REMAPPABLE port: the app binds port 3000 inside its own
+# container network namespace (never conflicts with anything on the host), and Home
+# Assistant maps it to a host port you can change in the add-on's Network section.
+# NET_RAW/NET_ADMIN are kept so ICMP ping and SNMP polling work; outbound probes reach
+# the LAN via the host. (host_network is intentionally NOT used — it pins the port to
+# the host's 3000 and removes the port-remap UI, which caused an address-in-use crash.)
 privileged:
   - NET_ADMIN
   - NET_RAW
-# Also expose the app port directly (per decision) so users can open the full UI
-# outside the sidebar. host_network means it binds the host's port 3000.
 ports:
   "3000/tcp": 3000
 ports_description:
-  "3000/tcp": CoreBit web UI (full app; keeps CoreBit's own login)
+  "3000/tcp": CoreBit web UI — change the host port here if 3000 is taken
 webui: "http://[HOST]:[PORT:3000]"
 # Ingress (sidebar panel) is added in a follow-up once base-path support ships;
 # CoreBit keeps its OWN login either way.
