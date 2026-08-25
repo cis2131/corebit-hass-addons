@@ -40,8 +40,13 @@ fi
 chown -R postgres:postgres "$PGDATA"
 
 # --- Start PostgreSQL -------------------------------------------------------
+# The Unix-socket dir lives on tmpfs (/run) and is wiped every boot, so (re)create
+# it and hand it to the postgres user before start, else pg_ctl fails with
+# "could not create lock file /run/postgresql/.s.PGSQL.5432.lock".
+mkdir -p /run/postgresql
+chown postgres:postgres /run/postgresql
 log "Starting PostgreSQL"
-su postgres -c "pg_ctl -D '$PGDATA' -o '-c listen_addresses=127.0.0.1 -p 5432' -w -t 60 start"
+su postgres -c "pg_ctl -D '$PGDATA' -o '-c listen_addresses=127.0.0.1 -p 5432 -c unix_socket_directories=/run/postgresql' -w -t 60 start"
 
 # --- Ensure role + database exist -------------------------------------------
 if ! su postgres -c "psql -tAc \"SELECT 1 FROM pg_roles WHERE rolname='corebit'\"" | grep -q 1; then
