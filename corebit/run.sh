@@ -1,0 +1,78 @@
+#!/bin/sh
+# CoreBit HA add-on orchestrator.
+# Brings up a self-contained PostgreSQL under the persistent /data volume, then execs
+# CoreBit's own entrypoint (which waits for the DB, runs the idempotent migrations, and
+# starts the app). Everything persistent lives under /data so it survives restarts and
+# is captured by Home Assistant snapshots.
+set -e
+
+DATA=/data
+PGDATA="$DATA/postgres"
+SECRETS="$DATA/secrets"
+mkdir -p "$SECRETS"
+
+log() { echo "[CoreBit-addon] $*"; }
+
+# --- Persisted secrets (generated once, reused forever) ---------------------
+gen_secret() { head -c "${2:-32}" /dev/urandom | base64 | tr -d '/+=\n'; }
+
+if [ ! -s "$SECRETS/pg_password" ]; then gen_secret x 24 > "$SECRETS/pg_password"; fi
+if [ ! -s "$SECRETS/session_secret" ]; then gen_secret x 48 > "$SECRETS/session_secret"; fi
+
+PG_PASSWORD="$(cat "$SECRETS/pg_password")"
+export SESSION_SECRET="$(cat "$SECRETS/session_secret")"
+
+# --- Database connection (bundled, localhost) -------------------------------
+export PGHOST=127.0.0.1
+export PGPORT=5432
+export PGUSER=corebit
+export PGDATABASE=corebit
+export PGPASSWORD="$PG_PASSWORD"
+export DATABASE_URL="postgresql://corebit:${PG_PASSWORD}@127.0.0.1:5432/corebit"
+
+# --- Initialise the cluster on first boot -----------------------------------
+if [ ! -s "$PGDATA/PG_VERSION" ]; then
+  log "Initialising bundled PostgreSQL cluster at $PGDATA"
+  mkdir -p "$PGDATA"
+  chown -R postgres:postgres "$PGDATA"
+  su postgres -c "initdb -D '$PGDATA' -E UTF8 --locale=C --auth-local=trust --auth-host=md5"
+fi
+chown -R postgres:postgres "$PGDATA"
+
+# --- Start PostgreSQL -------------------------------------------------------
+log "Starting PostgreSQL"
+su postgres -c "pg_ctl -D '$PGDATA' -o '-c listen_addresses=127.0.0.1 -p 5432' -w -t 60 start"
+
+# --- Ensure role + database exist -------------------------------------------
+if ! su postgres -c "psql -tAc \"SELECT 1 FROM pg_roles WHERE rolname='corebit'\"" | grep -q 1; then
+  log "Creating role 'corebit'"
+  su postgres -c "psql -c \"CREATE ROLE corebit LOGIN SUPERUSER PASSWORD '${PG_PASSWORD}';\""
+else
+  # Keep the password in sync with the persisted secret (idempotent).
+  su postgres -c "psql -c \"ALTER ROLE corebit WITH PASSWORD '${PG_PASSWORD}';\"" >/dev/null 2>&1 || true
+fi
+if ! su postgres -c "psql -tAc \"SELECT 1 FROM pg_database WHERE datname='corebit'\"" | grep -q 1; then
+  log "Creating database 'corebit'"
+  su postgres -c "psql -c \"CREATE DATABASE corebit OWNER corebit;\""
+fi
+
+# --- Stop Postgres cleanly when the container stops -------------------------
+term() {
+  log "Shutting down"
+  su postgres -c "pg_ctl -D '$PGDATA' -m fast -w stop" >/dev/null 2>&1 || true
+  exit 0
+}
+trap term TERM INT
+
+# --- Hand off to CoreBit's normal entrypoint --------------------------------
+# It waits for pg_isready on 127.0.0.1, applies migrations.sql, and starts the app.
+log "Starting CoreBit"
+cd /app
+if [ -x /app/entrypoint.sh ]; then
+  exec /app/entrypoint.sh
+elif [ -x /app/docker/entrypoint.sh ]; then
+  exec /app/docker/entrypoint.sh
+else
+  # Fallback: start the app directly (startup migrations self-heal the schema).
+  exec node dist/index.js
+fi

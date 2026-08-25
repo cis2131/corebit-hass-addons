@@ -1,0 +1,47 @@
+# Home Assistant add-on manifest for CoreBit (Hobby / Homelab distribution).
+#
+# ISOLATION NOTE: this whole hass-addon/ tree is a SEPARATE, opt-in marketing track.
+# It does NOT change the professional CoreBit product, its Docker image, its release
+# scripts, or anything an existing install touches. The add-on image is the normal
+# published CoreBit image with a bundled PostgreSQL layered on top (see Dockerfile),
+# so it always tracks a specific released CoreBit version.
+name: CoreBit
+version: "1.0.0"
+slug: corebit
+description: Network topology mapping & monitoring (MikroTik / SNMP / Prometheus / Proxmox / iLO / VMware) — self-contained, bundled database.
+url: https://corebit.network
+# amd64 = Intel/AMD (NUC, generic x86). aarch64 = 64-bit ARM (RPi 4/5 64-bit OS, etc.).
+# Raspberry Pi 32-bit (armv7/armhf) is intentionally NOT targeted.
+arch:
+  - amd64
+  - aarch64
+# Prebuilt images are pulled from ghcr (built by hass-addon/build-and-publish.sh),
+# so the Supervisor never builds on-device. {arch} is substituted by the Supervisor.
+image: ghcr.io/cis2131/corebit-haos-{arch}
+startup: application
+boot: auto
+init: false
+# Probing needs to reach the LAN and raise ICMP/SNMP: run on the host network with
+# the raw/admin net capabilities. This is standard for network-scanner add-ons.
+host_network: true
+privileged:
+  - NET_ADMIN
+  - NET_RAW
+# Also expose the app port directly (per decision) so users can open the full UI
+# outside the sidebar. host_network means it binds the host's port 3000.
+ports:
+  "3000/tcp": 3000
+ports_description:
+  "3000/tcp": CoreBit web UI (full app; keeps CoreBit's own login)
+webui: "http://[HOST]:[PORT:3000]"
+# Ingress (sidebar panel) is added in a follow-up once base-path support ships;
+# CoreBit keeps its OWN login either way.
+ingress: false
+# All state (bundled Postgres cluster, secrets, backups, MIBs) lives under /data,
+# which HA persists AND includes in HA snapshots automatically.
+map:
+  - share:rw
+options:
+  log_level: info
+schema:
+  log_level: list(trace|debug|info|notice|warning|error|fatal)?
