@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.5
+- Full UniFi Network controller support (CloudKey / UDM / self-hosted): add the controller,
+  see every UniFi device inside it, auto-create/match them as placeable devices with
+  vitals, interfaces, IPAM, metrics history, automatic topology and live per-link
+  bandwidth. Plus DNSSEC probe, per-volume disk gauges, and stability fixes. (CoreBit b837)
+
 ## 1.0.4
 - Preview beta wrapping CoreBit b833: includes the UniFi controller connectivity test
   (foundation for deeper UniFi support) plus the recent fixes (Attention routing, disk
