@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.6
+- Complete UniFi integration: controller + placeable devices, full enrichment (vitals,
+  interfaces, IPAM, metrics history), controller CPU/mem/disk, rich metrics
+  (clients/experience/PoE/radio-util, charted + historised), hybrid API+SNMP custom
+  metrics, and automatic topology incl. the CloudKey. AI knows UniFi devices. (CoreBit b838)
+
 ## 1.0.5
 - Full UniFi Network controller support (CloudKey / UDM / self-hosted): add the controller,
   see every UniFi device inside it, auto-create/match them as placeable devices with
