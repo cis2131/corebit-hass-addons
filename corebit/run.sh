@@ -13,6 +13,10 @@ mkdir -p "$SECRETS"
 
 log() { echo "[CoreBit-addon] $*"; }
 
+# Mark this instance as a Home Assistant add-on so telemetry/updates report "haos"
+# (it runs the Docker image, so it would otherwise look like a plain Docker install).
+export COREBIT_DEPLOYMENT=haos
+
 # --- Persisted secrets (generated once, reused forever) ---------------------
 gen_secret() { head -c "${2:-32}" /dev/urandom | base64 | tr -d '/+=\n'; }
 

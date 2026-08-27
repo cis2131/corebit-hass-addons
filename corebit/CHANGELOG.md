@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.7
+- Reports install type as "Home Assistant" to the licensing server; in-app updater shows
+  the Add-on Store update path. (CoreBit b839)
+
 ## 1.0.6
 - Complete UniFi integration: controller + placeable devices, full enrichment (vitals,
   interfaces, IPAM, metrics history), controller CPU/mem/disk, rich metrics
