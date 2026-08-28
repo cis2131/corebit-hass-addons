@@ -1,3 +1,8 @@
+## 1.0.9
+
+- Updated to CoreBit b841.
+- UniFi controller: Debug Probe now shows why no devices load (login, real site name, device/client counts), and a wrong site no longer takes the controller offline.
+
 ## 1.0.8
 
 - Updated to CoreBit b840 (stable).
