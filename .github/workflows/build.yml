@@ -29,6 +29,8 @@ jobs:
         include:
           - ha_arch: amd64
             platform: linux/amd64
+          - ha_arch: aarch64
+            platform: linux/arm64
     steps:
       - uses: actions/checkout@v4
 
