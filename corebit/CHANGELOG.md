@@ -1,3 +1,9 @@
+## 1.1.1
+
+- Updated to CoreBit b843.
+- UniFi controller health is now a proper, visible "Controller Health" alarm (names the degraded subsystem) that notifies on your channels; a degraded controller no longer shows a bare warning with no cause.
+- UniFi access points/switches/gateways now raise device status notifications like any other device.
+
 ## 1.1.0
 
 - Updated to CoreBit b842.
