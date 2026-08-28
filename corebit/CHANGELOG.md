@@ -1,3 +1,11 @@
+## 1.0.8
+
+- Updated to CoreBit b840 (stable).
+- New device icon library: large built-in set, 1500+ searchable icons, and your own uploads (SVGs support light/dark theme colours).
+- Device type editor and per-device icons; map background images; per-device Full/Compact/Minimal display size.
+- UniFi Network controller support, DNSSEC probe, and stability fixes.
+- Now also published for aarch64 (64-bit ARM) in addition to amd64.
+
 # Changelog
 
 ## 1.0.7
