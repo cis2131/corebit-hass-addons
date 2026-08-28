@@ -6,7 +6,7 @@
 # published CoreBit image with a bundled PostgreSQL layered on top (see Dockerfile),
 # so it always tracks a specific released CoreBit version.
 name: CoreBit
-version: "1.1.0"
+version: "1.1.1"
 slug: corebit
 description: Network topology mapping & monitoring (MikroTik / SNMP / Prometheus / Proxmox / iLO / VMware) — self-contained, bundled database.
 url: https://corebit.network
