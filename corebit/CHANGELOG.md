@@ -1,3 +1,9 @@
+## 1.1.0
+
+- Updated to CoreBit b842.
+- Fixed: a UniFi controller in a Warning state (e.g. high disk or a degraded health subsystem) now loads and creates its devices — previously it connected and showed vitals but listed no access points/switches.
+- Device icon picker previews the device type default icon correctly.
+
 ## 1.0.9
 
 - Updated to CoreBit b841.
